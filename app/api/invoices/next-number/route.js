@@ -2,15 +2,16 @@ import { NextResponse } from 'next/server';
 import { db } from '../../../../lib/db';
 
 export async function GET() {
-  const result = await db.query(
-    "SELECT invoice_no FROM invoices ORDER BY created_at DESC LIMIT 1"
-  );
+  // Scan every invoice number for its highest numeric suffix instead of
+  // relying on created_at ordering (some databases have no created_at
+  // column, and the newest-created row is not always the highest number).
+  const result = await db.query('SELECT invoice_no FROM invoices');
 
-  let nextNum = 1;
-  if (result.rows.length > 0) {
-    const match = result.rows[0].invoice_no.match(/(\d+)/);
-    if (match) nextNum = parseInt(match[1]) + 1;
+  let maxNum = 0;
+  for (const row of result.rows) {
+    const m = String(row.invoice_no || '').match(/(\d+)(?!.*\d)/);
+    if (m) maxNum = Math.max(maxNum, parseInt(m[1], 10));
   }
 
-  return NextResponse.json({ invoice_no: `INV-${String(nextNum).padStart(4, '0')}` });
+  return NextResponse.json({ invoice_no: `INV-${String(maxNum + 1).padStart(4, '0')}` });
 }

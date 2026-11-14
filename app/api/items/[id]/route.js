@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server';
 import { db } from '../../../../lib/db';
+import { ensureInit } from '../../../../lib/init';
 
 export async function PUT(request, { params }) {
   try {
+    await ensureInit();
     const { id } = params;
     const body = await request.json();
     const { sku, name, category, quantity, price, cost_price, notes } = body;

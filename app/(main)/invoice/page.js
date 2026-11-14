@@ -113,8 +113,9 @@ export default function InvoicePage() {
     setSaving(true);
     try {
       const res = await fetch('/api/invoices', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ invoice_no: invoiceNo, invoice_date: invoiceDate, customer_name: customerName, customer_phone: customerPhone, customer_address: customerAddress, parcel_id: parcelId, discount_type: discountValue > 0 ? discountType : 'none', discount_value: dVal, delivery_charge: delivery, line_items: lineItems }) });
-      const data = await res.json();
-      if (!res.ok) { setError(data.error || 'Could not create invoice.'); return; }
+      let data = {};
+      try { data = await res.json(); } catch { /* non-JSON error response */ }
+      if (!res.ok) { setError(data.error || `Could not create invoice (HTTP ${res.status}).`); return; }
       window.open(`/invoice/${data.invoice.id}/print`, '_blank');
       resetForm(); loadItems();
     } finally { setSaving(false); }

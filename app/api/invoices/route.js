@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db } from '../../../lib/db';
+import { ensureInit } from '../../../lib/init';
 
 export async function GET(request) {
   const { searchParams } = new URL(request.url);
@@ -8,17 +9,22 @@ export async function GET(request) {
   let result;
   if (search) {
     result = await db.query(
-      `SELECT * FROM invoices WHERE invoice_no ILIKE $1 OR customer_name ILIKE $2 OR customer_phone ILIKE $3 OR parcel_id ILIKE $4 ORDER BY created_at DESC`,
+      `SELECT * FROM invoices WHERE invoice_no ILIKE $1 OR customer_name ILIKE $2 OR customer_phone ILIKE $3 OR parcel_id ILIKE $4 ORDER BY id DESC`,
       [`%${search}%`, `%${search}%`, `%${search}%`, `%${search}%`]
     );
   } else {
-    result = await db.query('SELECT * FROM invoices ORDER BY created_at DESC');
+    result = await db.query('SELECT * FROM invoices ORDER BY id DESC');
   }
 
   return NextResponse.json({ invoices: result.rows });
 }
 
 export async function POST(request) {
+  // Heal an outdated database schema once per server instance before the
+  // transaction below runs (the stock-deduction UPDATE references
+  // items.updated_at / items.sold_out_at, which are missing on databases
+  // created by older versions of the app).
+  await ensureInit();
   const client = await db.getClient();
   try {
     await client.query('BEGIN');
@@ -80,13 +86,29 @@ export async function POST(request) {
     const delivery = parseFloat(delivery_charge) || 0;
     const total = subtotal - discountAmount + delivery;
 
-    // Insert invoice
-    const invResult = await client.query(
-      `INSERT INTO invoices (invoice_no, invoice_date, customer_name, customer_phone, customer_address, parcel_id, discount_type, discount_value, delivery_charge, total)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *`,
-      [invoice_no, invoice_date, customer_name, customer_phone || '', customer_address || '', parcel_id || '', discount_type || 'none', dVal, delivery, total]
-    );
-    const invoice = invResult.rows[0];
+    // Insert invoice. If the provided invoice_no already exists (e.g. the
+    // browser tab was open while another device created an invoice, or the
+    // number box was empty), fall back to a freshly computed number.
+    let invoice = null;
+    let currentNo = invoice_no;
+    for (let attempt = 0; attempt < 3 && !invoice; attempt++) {
+      if (!currentNo) currentNo = await nextInvoiceNo(client);
+      try {
+        const invResult = await client.query(
+          `INSERT INTO invoices (invoice_no, invoice_date, customer_name, customer_phone, customer_address, parcel_id, discount_type, discount_value, delivery_charge, total)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *`,
+          [currentNo, invoice_date, customer_name, customer_phone || '', customer_address || '', parcel_id || '', discount_type || 'none', dVal, delivery, total]
+        );
+        invoice = invResult.rows[0];
+      } catch (err) {
+        if (err.code === '23505' && attempt < 2) {
+          // Duplicate invoice number — regenerate and retry.
+          currentNo = await nextInvoiceNo(client);
+          continue;
+        }
+        throw err;
+      }
+    }
 
     // Insert line items and deduct stock
     for (const li of line_items) {
@@ -110,9 +132,25 @@ export async function POST(request) {
     await client.query('COMMIT');
     return NextResponse.json({ invoice }, { status: 201 });
   } catch (error) {
-    await client.query('ROLLBACK');
-    return NextResponse.json({ error: 'Failed to create invoice' }, { status: 500 });
+    try { await client.query('ROLLBACK'); } catch { /* connection may already be broken */ }
+    console.error('Failed to create invoice:', error);
+    // Surface the underlying reason so problems are diagnosable instead of
+    // a generic message.
+    const reason = error && error.message ? error.message : 'unknown error';
+    return NextResponse.json({ error: `Failed to create invoice: ${reason}` }, { status: 500 });
   } finally {
     client.release();
   }
+}
+
+// Computes the next free invoice number from the highest numeric suffix
+// already in the table (works regardless of which columns exist).
+async function nextInvoiceNo(client) {
+  const result = await client.query('SELECT invoice_no FROM invoices');
+  let maxNum = 0;
+  for (const row of result.rows) {
+    const m = String(row.invoice_no || '').match(/(\d+)(?!.*\d)/);
+    if (m) maxNum = Math.max(maxNum, parseInt(m[1], 10));
+  }
+  return `INV-${String(maxNum + 1).padStart(4, '0')}`;
 }

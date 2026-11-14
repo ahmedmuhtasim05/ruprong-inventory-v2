@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db } from '../../../lib/db';
+import { ensureInit } from '../../../lib/init';
 import { compareItemsBySku, getNextSerialSku } from '../../../lib/sku';
 
 // List views must stay fast: the heavy base64 image_url column is
@@ -7,6 +8,10 @@ import { compareItemsBySku, getNextSerialSku } from '../../../lib/sku';
 const LIST_COLUMNS = 'id, sku, name, category, quantity, price, cost_price, notes, (image_url IS NOT NULL) AS has_image, created_at, updated_at, sold_out_at';
 
 export async function GET(request) {
+  // Heal an outdated database schema once per server instance before the
+  // column list below is used (items.updated_at / sold_out_at may be
+  // missing on databases created by older versions).
+  await ensureInit();
   const { searchParams } = new URL(request.url);
   const search = searchParams.get('search') || '';
 
@@ -28,6 +33,7 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
+    await ensureInit();
     const body = await request.json();
     const { sku, name, category, quantity, price, cost_price, notes, image_url } = body;
 

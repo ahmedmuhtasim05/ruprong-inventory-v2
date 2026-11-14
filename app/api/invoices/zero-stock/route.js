@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db } from '../../../../lib/db';
+import { ensureInit } from '../../../../lib/init';
 
 const SAMPLE_CUSTOMER = 'Sample Customer';
 
@@ -7,6 +8,9 @@ const SAMPLE_CUSTOMER = 'Sample Customer';
 // stock (quantity 0). Sample invoices record sales of sold-out products,
 // so they never deduct stock.
 export async function POST(request) {
+  // Heal an outdated database schema once per server instance (the queries
+  // below assume tables/columns added in later versions exist).
+  await ensureInit();
   const client = await db.getClient();
   try {
     await client.query('BEGIN');
@@ -28,14 +32,12 @@ export async function POST(request) {
       return NextResponse.json({ error: 'No out-of-stock items found' }, { status: 400 });
     }
 
-    // Invoice numbering (same logic as /api/invoices/next-number)
-    const lastResult = await client.query(
-      'SELECT invoice_no FROM invoices ORDER BY created_at DESC LIMIT 1'
-    );
+    // Invoice numbering (highest numeric suffix already in the table)
+    const lastResult = await client.query('SELECT invoice_no FROM invoices');
     let nextNum = 1;
-    if (lastResult.rows.length > 0) {
-      const match = lastResult.rows[0].invoice_no.match(/(\d+)/);
-      if (match) nextNum = parseInt(match[1], 10) + 1;
+    for (const row of lastResult.rows) {
+      const m = String(row.invoice_no || '').match(/(\d+)(?!.*\d)/);
+      if (m) nextNum = Math.max(nextNum, parseInt(m[1], 10) + 1);
     }
 
     const today = new Date().toISOString().slice(0, 10);
@@ -71,8 +73,10 @@ export async function POST(request) {
       invoices: created,
     }, { status: 201 });
   } catch (error) {
-    await client.query('ROLLBACK');
-    return NextResponse.json({ error: 'Failed to create invoices' }, { status: 500 });
+    try { await client.query('ROLLBACK'); } catch { /* connection may already be broken */ }
+    console.error('Failed to create zero-stock invoices:', error);
+    const reason = error && error.message ? error.message : 'unknown error';
+    return NextResponse.json({ error: `Failed to create invoices: ${reason}` }, { status: 500 });
   } finally {
     client.release();
   }
