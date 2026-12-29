@@ -1,0 +1,13 @@
+{
+  "name": "ruprong-migration-scripts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "export": "node export-pg-to-json.mjs",
+    "migrate": "node migrate-pg-to-mysql.mjs"
+  },
+  "dependencies": {
+    "mysql2": "^3.11.0",
+    "pg": "^8.13.0"
+  }
+}
