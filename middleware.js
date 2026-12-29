@@ -30,7 +30,9 @@ export async function middleware(request) {
     if (pathname.startsWith('/api/')) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
     }
-    const loginUrl = new URL('/login', request.url);
+    const loginUrl = request.nextUrl.clone();
+    loginUrl.pathname = '/login';
+    loginUrl.search = '';
     loginUrl.searchParams.set('next', pathname);
     return NextResponse.redirect(loginUrl);
   }
@@ -46,7 +48,10 @@ export async function middleware(request) {
         return NextResponse.json({ error: 'You do not have access to this section' }, { status: 403 });
       }
       const firstKey = session.permissions.length > 0 ? session.permissions[0] : null;
-      return NextResponse.redirect(new URL(firstKey ? `/${firstKey}` : '/login', request.url));
+      const targetUrl = request.nextUrl.clone();
+      targetUrl.pathname = firstKey ? `/${firstKey}` : '/login';
+      targetUrl.search = '';
+      return NextResponse.redirect(targetUrl);
     }
   }
 
