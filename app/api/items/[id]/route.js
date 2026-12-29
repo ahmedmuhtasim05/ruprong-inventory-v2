@@ -26,10 +26,11 @@ export async function PUT(request, { params }) {
     }
 
     values.push(id);
-    const result = await db.query(
-      `UPDATE items SET ${sets.join(', ')} WHERE id=$${values.length} RETURNING *`,
+    await db.query(
+      `UPDATE items SET ${sets.join(', ')} WHERE id=$${values.length}`,
       values
     );
+    const result = await db.query('SELECT * FROM items WHERE id = $1', [id]);
 
     if (result.rows.length === 0) {
       return NextResponse.json({ error: 'Item not found' }, { status: 404 });
