@@ -7,8 +7,13 @@ export async function GET(request) {
 
   let result;
   if (ids) {
-    const idArray = ids.split(',').map(Number);
-    result = await db.query('SELECT sku, name, category, quantity, price, cost_price, notes FROM items WHERE id = ANY($1) ORDER BY name', [idArray]);
+    const idArray = ids.split(',').map(Number).filter(Number.isFinite);
+    if (idArray.length === 0) {
+      result = { rows: [] };
+    } else {
+      const placeholders = idArray.map(() => '?').join(', ');
+      result = await db.query(`SELECT sku, name, category, quantity, price, cost_price, notes FROM items WHERE id IN (${placeholders}) ORDER BY name`, idArray);
+    }
   } else {
     result = await db.query('SELECT sku, name, category, quantity, price, cost_price, notes FROM items ORDER BY name');
   }
