@@ -8,7 +8,7 @@ function ItemThumb({ item }) {
   // so thumbs render without per-item JSON fetches. The updated_at
   // version busts the browser cache so replaced photos show up here too.
   const src = item.has_image
-    ? `/api/items/${item.id}/image?v=${encodeURIComponent(item.updated_at || '')}`
+    ? `/inventory/api/items/${item.id}/image?v=${encodeURIComponent(item.updated_at || '')}`
     : null;
   const [hover, setHover] = useState(false);
 
@@ -59,13 +59,13 @@ export default function InvoicePage() {
   const [saving, setSaving] = useState(false);
 
   const loadItems = useCallback(async () => {
-    const res = await fetch('/api/items');
+    const res = await fetch('/inventory/api/items');
     const data = await res.json();
     setItems(data.items || []);
   }, []);
 
   const loadNextInvoiceNo = useCallback(async () => {
-    const res = await fetch('/api/invoices/next-number');
+    const res = await fetch('/inventory/api/invoices/next-number');
     const data = await res.json();
     setInvoiceNo(data.invoice_no);
   }, []);
@@ -112,11 +112,11 @@ export default function InvoicePage() {
     if (lineItems.length === 0) { setError('Add at least one item.'); return; }
     setSaving(true);
     try {
-      const res = await fetch('/api/invoices', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ invoice_no: invoiceNo, invoice_date: invoiceDate, customer_name: customerName, customer_phone: customerPhone, customer_address: customerAddress, parcel_id: parcelId, discount_type: discountValue > 0 ? discountType : 'none', discount_value: dVal, delivery_charge: delivery, line_items: lineItems }) });
+      const res = await fetch('/inventory/api/invoices', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ invoice_no: invoiceNo, invoice_date: invoiceDate, customer_name: customerName, customer_phone: customerPhone, customer_address: customerAddress, parcel_id: parcelId, discount_type: discountValue > 0 ? discountType : 'none', discount_value: dVal, delivery_charge: delivery, line_items: lineItems }) });
       let data = {};
       try { data = await res.json(); } catch { /* non-JSON error response */ }
       if (!res.ok) { setError(data.error || `Could not create invoice (HTTP ${res.status}).`); return; }
-      window.open(`/invoice/${data.invoice.id}/print`, '_blank');
+      window.open(`/inventory/invoice/${data.invoice.id}/print`, '_blank');
       resetForm(); loadItems();
     } finally { setSaving(false); }
   }
