@@ -54,19 +54,19 @@ export default function SettingsPage() {
   const [themeError, setThemeError] = useState('');
 
   const loadUsers = useCallback(async () => {
-    try { const res = await fetch('/api/settings/users'); const data = await res.json(); setUsers(data.users || []); } catch {}
+    try { const res = await fetch('/inventory/api/settings/users'); const data = await res.json(); setUsers(data.users || []); } catch {}
   }, []);
 
   const loadTheme = useCallback(async () => {
-    try { const res = await fetch('/api/settings/theme'); const data = await res.json(); setThemeColor(data.color || '#b8860b'); } catch {}
+    try { const res = await fetch('/inventory/api/settings/theme'); const data = await res.json(); setThemeColor(data.color || '#b8860b'); } catch {}
   }, []);
 
   const loadRoles = useCallback(async () => {
-    try { const res = await fetch('/api/settings/roles'); const data = await res.json(); setRoles(data.roles || []); } catch {}
+    try { const res = await fetch('/inventory/api/settings/roles'); const data = await res.json(); setRoles(data.roles || []); } catch {}
   }, []);
 
   const loadMe = useCallback(async () => {
-    try { const res = await fetch('/api/auth/me'); const data = await res.json(); if (res.ok) setMe(data); } catch {}
+    try { const res = await fetch('/inventory/api/auth/me'); const data = await res.json(); if (res.ok) setMe(data); } catch {}
   }, []);
 
   useEffect(() => { loadUsers(); loadTheme(); loadRoles(); loadMe(); }, [loadUsers, loadTheme, loadRoles, loadMe]);
@@ -76,7 +76,7 @@ export default function SettingsPage() {
     if (!confirm('This will permanently erase ALL data. Continue?')) return;
     setBusy(true); setError(''); setMsg('');
     try {
-      const res = await fetch('/api/settings/clear', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ confirm: confirmText }) });
+      const res = await fetch('/inventory/api/settings/clear', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ confirm: confirmText }) });
       const data = await res.json();
       if (!res.ok) { setError(data.error || 'Failed.'); return; }
       setMsg('All data erased.'); setConfirmText('');
@@ -87,7 +87,7 @@ export default function SettingsPage() {
     e.preventDefault(); setUserError(''); setUserMsg('');
     const payload = { username: newUsername, password: newPassword };
     if (newRoleId) payload.role_id = parseInt(newRoleId);
-    const res = await fetch('/api/settings/users', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const res = await fetch('/inventory/api/settings/users', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     const data = await res.json();
     if (!res.ok) { setUserError(data.error || 'Failed.'); return; }
     setUserMsg(`User "${data.user.username}" created.`); setNewUsername(''); setNewPassword(''); setNewRoleId(''); loadUsers();
@@ -105,7 +105,7 @@ export default function SettingsPage() {
     const payload = { username: editUsername };
     if (editPassword) payload.password = editPassword;
     if (editRoleId) payload.role_id = parseInt(editRoleId);
-    const res = await fetch(`/api/settings/users/${editingUser}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const res = await fetch(`/inventory/api/settings/users/${editingUser}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     const data = await res.json();
     if (!res.ok) { setUserError(data.error || 'Failed.'); return; }
     setUserMsg('User updated.'); setEditingUser(null); loadUsers();
@@ -114,7 +114,7 @@ export default function SettingsPage() {
   async function handleDeleteUser(user) {
     if (!confirm(`Delete user "${user.username}"?`)) return;
     setUserError(''); setUserMsg('');
-    const res = await fetch(`/api/settings/users/${user.id}`, { method: 'DELETE' });
+    const res = await fetch(`/inventory/api/settings/users/${user.id}`, { method: 'DELETE' });
     const data = await res.json();
     if (!res.ok) { setUserError(data.error || 'Failed.'); return; }
     setUserMsg(`User "${user.username}" deleted.`); loadUsers();
@@ -123,7 +123,7 @@ export default function SettingsPage() {
   async function toggleRolePermission(role, tabKey, on) {
     setRoleError(''); setRoleMsg('');
     const next = on ? [...role.permissions, tabKey] : role.permissions.filter((p) => p !== tabKey);
-    const res = await fetch(`/api/settings/roles/${role.id}`, {
+    const res = await fetch(`/inventory/api/settings/roles/${role.id}`, {
       method: 'PUT', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ permissions: next }),
     });
@@ -140,7 +140,7 @@ export default function SettingsPage() {
 
   async function handleCreateRole(e) {
     e.preventDefault(); setRoleError(''); setRoleMsg('');
-    const res = await fetch('/api/settings/roles', {
+    const res = await fetch('/inventory/api/settings/roles', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: newRoleName, permissions: newRolePerms }),
     });
@@ -154,7 +154,7 @@ export default function SettingsPage() {
   async function handleDeleteRole(role) {
     if (!confirm(`Delete role "${role.name}"?`)) return;
     setRoleError(''); setRoleMsg('');
-    const res = await fetch(`/api/settings/roles/${role.id}`, { method: 'DELETE' });
+    const res = await fetch(`/inventory/api/settings/roles/${role.id}`, { method: 'DELETE' });
     const data = await res.json();
     if (!res.ok) { setRoleError(data.error || 'Failed to delete role.'); return; }
     setRoleMsg(`Role "${role.name}" deleted.`);
@@ -164,7 +164,7 @@ export default function SettingsPage() {
   async function saveTheme() {
     setThemeError(''); setThemeMsg('');
     try {
-      const res = await fetch('/api/settings/theme', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ color: themeColor }) });
+      const res = await fetch('/inventory/api/settings/theme', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ color: themeColor }) });
       const data = await res.json();
       if (!res.ok) { setThemeError(data.error || 'Failed.'); return; }
       document.documentElement.style.setProperty('--primary', themeColor);
