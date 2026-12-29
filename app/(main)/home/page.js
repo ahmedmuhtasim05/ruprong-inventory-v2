@@ -6,7 +6,7 @@ import { useEffect, useState, useCallback, useMemo } from 'react';
 // the image centered (click anywhere to close).
 function ProductCard({ item, onOpenImage }) {
   const src = item.has_image
-    ? `/api/items/${item.id}/image?v=${encodeURIComponent(item.updated_at || '')}`
+    ? `/inventory/api/items/${item.id}/image?v=${encodeURIComponent(item.updated_at || '')}`
     : null;
 
   return (
@@ -42,7 +42,7 @@ export default function HomePage() {
 
   const load = useCallback(async () => {
     // Public catalog endpoint — the Home page is open to everyone.
-    const res = await fetch('/api/catalog');
+    const res = await fetch('/inventory/api/catalog');
     const data = await res.json();
     setItems(data.items || []);
     setLoading(false);
