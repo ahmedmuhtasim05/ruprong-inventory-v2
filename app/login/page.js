@@ -15,14 +15,18 @@ function LoginForm() {
     setError('');
     setLoading(true);
     try {
-      const res = await fetch('/api/auth/login', {
+      const res = await fetch('/inventory/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username, password }),
       });
       if (res.ok) {
-        const next = params.get('next') || '/home';
-        router.push(next);
+        const rawNext = params.get('next') || '/home';
+        const safeNext = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/home';
+        const target = (safeNext === '/inventory' || safeNext.startsWith('/inventory/'))
+          ? (safeNext.slice('/inventory'.length) || '/home')
+          : safeNext;
+        router.push(target);
         router.refresh();
       } else {
         const data = await res.json().catch(() => ({}));
