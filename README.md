@@ -17,7 +17,7 @@ A complete inventory and invoicing management system for RupRong by Ananna.
 
 - **Framework:** Next.js 15 (App Router)
 - **Frontend:** React 19, Tailwind CSS
-- **Database:** Neon Postgres
+- **Database:** MySQL / MariaDB (cPanel-compatible; migrated from Neon Postgres)
 - **Auth:** Custom session-based authentication
 - **Image Processing:** Sharp (server-side)
 - **PDF:** pdf-lib
@@ -38,9 +38,11 @@ npm install
 Create `.env.local`:
 
 ```env
-DATABASE_URL=postgres://user:password@host:5432/ruprong_inventory
+DATABASE_URL=mysql://user:password@localhost:3306/ruprong_inventory
 SESSION_SECRET=your-super-secret-key
 ```
+
+See `MIGRATION-GUIDE.md` for the complete cPanel migration steps.
 
 ### 3. Initialize Database
 
