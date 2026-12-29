@@ -50,9 +50,10 @@ export async function PUT(request, { params }) {
     // Server-side stock validation (original stock was restored above)
     if (requestedByItem.size > 0) {
       const ids = [...requestedByItem.keys()].map(Number);
+      const placeholders = ids.map(() => '?').join(', ');
       const stockResult = await client.query(
-        'SELECT id, name, quantity FROM items WHERE id = ANY($1)',
-        [ids]
+        `SELECT id, name, quantity FROM items WHERE id IN (${placeholders})`,
+        ids
       );
       const insufficient = [];
       for (const row of stockResult.rows) {
