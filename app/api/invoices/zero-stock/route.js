@@ -49,11 +49,12 @@ export async function POST(request) {
       nextNum += 1;
       const lineTotal = parseFloat(item.price) || 0;
 
-      const invResult = await client.query(
+      const invInsert = await client.query(
         `INSERT INTO invoices (invoice_no, invoice_date, customer_name, customer_phone, customer_address, parcel_id, discount_type, discount_value, delivery_charge, total)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *`,
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
         [invoiceNo, today, SAMPLE_CUSTOMER, '', '', '', 'none', 0, 0, lineTotal]
       );
+      const invResult = await client.query('SELECT * FROM invoices WHERE id = $1', [invInsert.insertId]);
       const invoice = invResult.rows[0];
 
       await client.query(
