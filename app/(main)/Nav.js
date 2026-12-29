@@ -25,7 +25,7 @@ export default function Nav({ initialAuthed = false, initialPermissions = [], in
   useEffect(() => {
     if (!authed) return;
     let alive = true;
-    fetch('/api/auth/me')
+    fetch('/inventory/api/auth/me')
       .then((r) => (r.ok ? r.json() : null))
       .then((me) => {
         if (!alive) return;
@@ -38,7 +38,7 @@ export default function Nav({ initialAuthed = false, initialPermissions = [], in
   }, [pathname, authed]);
 
   async function logout() {
-    await fetch('/api/auth/logout', { method: 'POST' });
+    await fetch('/inventory/api/auth/logout', { method: 'POST' });
     setAuthed(false);
     setPermissions([]);
     router.push('/home');
@@ -54,7 +54,7 @@ export default function Nav({ initialAuthed = false, initialPermissions = [], in
   return (
     <nav className="nav">
       <Link href="/home" className="nav-brand" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <img src="/logo.png" alt="RupRong" style={{ height: 44, width: 'auto', display: 'block' }} />
+        <img src="/inventory/logo.png" alt="RupRong" style={{ height: 44, width: 'auto', display: 'block' }} />
         <span style={{ fontSize: 18, fontWeight: 700, color: 'var(--primary)' }}>RupRong</span>
       </Link>
       <div className={`nav-tabs${menuOpen ? ' open' : ''}`}>
