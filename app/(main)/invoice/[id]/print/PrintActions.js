@@ -39,7 +39,7 @@ export default function PrintActions({ invoiceNo }) {
         {busy ? 'Generating...' : 'Download PDF'}
       </button>
       <button className="btn" onClick={() => window.print()}>Print / Save as PDF</button>
-      <a className="btn" href="/history">Back to Invoice History</a>
+      <a className="btn" href="/inventory/history">Back to Invoice History</a>
     </div>
   );
 }
