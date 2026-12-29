@@ -12,7 +12,7 @@ export default function HistoryPage() {
   const [editError, setEditError] = useState('');
   const [creating, setCreating] = useState(false);
 
-  const load = useCallback(async (q) => { const res = await fetch(`/api/invoices?search=${encodeURIComponent(q || '')}`); const data = await res.json(); setInvoices(data.invoices || []); }, []);
+  const load = useCallback(async (q) => { const res = await fetch(`/inventory/api/invoices?search=${encodeURIComponent(q || '')}`); const data = await res.json(); setInvoices(data.invoices || []); }, []);
   useEffect(() => { load(search); }, [search, load]);
 
   async function createZeroStockInvoice() {
@@ -20,7 +20,7 @@ export default function HistoryPage() {
     if (!confirm('Create (or refresh) a separate invoice for every out-of-stock item?')) return;
     setCreating(true);
     try {
-      const res = await fetch('/api/invoices/zero-stock', { method: 'POST' });
+      const res = await fetch('/inventory/api/invoices/zero-stock', { method: 'POST' });
       const data = await res.json();
       if (!res.ok) { setMsg(data.error || 'Could not create invoices.'); return; }
       setMsg(`${data.count} invoices created (${data.first} – ${data.last}) for out-of-stock items.`);
@@ -31,14 +31,14 @@ export default function HistoryPage() {
 
   async function deleteInvoice(inv) {
     if (!confirm(`Delete invoice ${inv.invoice_no}? Stock will be restored.`)) return;
-    const res = await fetch(`/api/invoices/${inv.id}`, { method: 'DELETE' });
+    const res = await fetch(`/inventory/api/invoices/${inv.id}`, { method: 'DELETE' });
     if (res.ok) { setMsg('Invoice deleted and stock restored.'); setTimeout(() => setMsg(''), 4000); load(search); }
   }
 
   async function startEdit(inv) {
     setEditing(inv.id); setEditError('');
-    const res = await fetch(`/api/invoices/${inv.id}`); const data = await res.json();
-    const itemsRes = await fetch('/api/items'); const itemsData = await itemsRes.json();
+    const res = await fetch(`/inventory/api/invoices/${inv.id}`); const data = await res.json();
+    const itemsRes = await fetch('/inventory/api/items'); const itemsData = await itemsRes.json();
     setItems(itemsData.items || []);
     setEditForm({ customer_name: data.invoice.customer_name, customer_phone: data.invoice.customer_phone || '', customer_address: data.invoice.customer_address || '', parcel_id: data.invoice.parcel_id || '', invoice_date: data.invoice.invoice_date, discount_type: data.invoice.discount_type === 'none' ? 'flat' : data.invoice.discount_type, discount_value: String(data.invoice.discount_value || 0), delivery_charge: String(data.invoice.delivery_charge || 0), line_items: data.items.map((li) => ({ item_id: li.item_id, description: li.description, quantity: li.quantity, unit_price: li.unit_price, line_total: li.line_total })) });
   }
@@ -54,7 +54,7 @@ export default function HistoryPage() {
     if (editForm.line_items.length === 0) { setEditError('Add at least one item.'); return; }
     setSaving(true);
     try {
-      const res = await fetch(`/api/invoices/${editing}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ customer_name: editForm.customer_name, customer_phone: editForm.customer_phone, customer_address: editForm.customer_address, parcel_id: editForm.parcel_id, invoice_date: editForm.invoice_date, discount_type: parseFloat(editForm.discount_value) > 0 ? editForm.discount_type : 'none', discount_value: parseFloat(editForm.discount_value) || 0, delivery_charge: parseFloat(editForm.delivery_charge) || 0, line_items: editForm.line_items }) });
+      const res = await fetch(`/inventory/api/invoices/${editing}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ customer_name: editForm.customer_name, customer_phone: editForm.customer_phone, customer_address: editForm.customer_address, parcel_id: editForm.parcel_id, invoice_date: editForm.invoice_date, discount_type: parseFloat(editForm.discount_value) > 0 ? editForm.discount_type : 'none', discount_value: parseFloat(editForm.discount_value) || 0, delivery_charge: parseFloat(editForm.delivery_charge) || 0, line_items: editForm.line_items }) });
       const data = await res.json();
       if (!res.ok) { setEditError(data.error || 'Could not update.'); return; }
       setMsg('Invoice updated.'); setTimeout(() => setMsg(''), 4000); setEditing(null); setEditForm(null); load(search);
@@ -77,7 +77,7 @@ export default function HistoryPage() {
         <button className="btn btn-sm" style={{ marginLeft: 8 }} onClick={createZeroStockInvoice} disabled={creating}>{creating ? 'Creating...' : 'Create Invoices for Out-of-Stock Items'}</button>
         <div className="table-wrap">
           <table style={{ marginTop: 12 }}><thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Phone</th><th>Parcel</th><th>Total</th><th></th></tr></thead>
-            <tbody>{invoices.map((inv) => <tr key={inv.id}><td>{inv.invoice_no}</td><td>{new Date(inv.invoice_date).toISOString().slice(0, 10)}</td><td>{inv.customer_name}</td><td>{inv.customer_phone}</td><td>{inv.parcel_id}</td><td>{Number(inv.total).toLocaleString(undefined, { minimumFractionDigits: 2 })}</td><td><a className="btn btn-sm" href={`/invoice/${inv.id}/print`} target="_blank" rel="noreferrer">Print View</a> <button className="btn btn-sm btn-primary" onClick={() => startEdit(inv)}>Edit</button> <button className="btn btn-sm btn-danger" onClick={() => deleteInvoice(inv)}>Delete</button></td></tr>)}{invoices.length === 0 && <tr><td colSpan={7} className="muted" style={{ textAlign: 'center', padding: 20 }}>No invoices yet.</td></tr>}</tbody>
+            <tbody>{invoices.map((inv) => <tr key={inv.id}><td>{inv.invoice_no}</td><td>{new Date(inv.invoice_date).toISOString().slice(0, 10)}</td><td>{inv.customer_name}</td><td>{inv.customer_phone}</td><td>{inv.parcel_id}</td><td>{Number(inv.total).toLocaleString(undefined, { minimumFractionDigits: 2 })}</td><td><a className="btn btn-sm" href={`/inventory/invoice/${inv.id}/print`} target="_blank" rel="noreferrer">Print View</a> <button className="btn btn-sm btn-primary" onClick={() => startEdit(inv)}>Edit</button> <button className="btn btn-sm btn-danger" onClick={() => deleteInvoice(inv)}>Delete</button></td></tr>)}{invoices.length === 0 && <tr><td colSpan={7} className="muted" style={{ textAlign: 'center', padding: 20 }}>No invoices yet.</td></tr>}</tbody>
           </table>
         </div>
       </div>
