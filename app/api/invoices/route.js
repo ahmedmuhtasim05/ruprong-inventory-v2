@@ -9,7 +9,7 @@ export async function GET(request) {
   let result;
   if (search) {
     result = await db.query(
-      `SELECT * FROM invoices WHERE invoice_no ILIKE $1 OR customer_name ILIKE $2 OR customer_phone ILIKE $3 OR parcel_id ILIKE $4 ORDER BY id DESC`,
+      `SELECT * FROM invoices WHERE LOWER(invoice_no) LIKE LOWER($1) OR LOWER(customer_name) LIKE LOWER($2) OR LOWER(customer_phone) LIKE LOWER($3) OR LOWER(parcel_id) LIKE LOWER($4) ORDER BY id DESC`,
       [`%${search}%`, `%${search}%`, `%${search}%`, `%${search}%`]
     );
   } else {
@@ -58,9 +58,10 @@ export async function POST(request) {
     // Server-side stock validation (the UI already enforces this)
     if (requestedByItem.size > 0) {
       const ids = [...requestedByItem.keys()].map(Number);
+      const placeholders = ids.map(() => '?').join(', ');
       const stockResult = await client.query(
-        'SELECT id, name, quantity FROM items WHERE id = ANY($1)',
-        [ids]
+        `SELECT id, name, quantity FROM items WHERE id IN (${placeholders})`,
+        ids
       );
       const insufficient = [];
       for (const row of stockResult.rows) {
@@ -94,11 +95,12 @@ export async function POST(request) {
     for (let attempt = 0; attempt < 3 && !invoice; attempt++) {
       if (!currentNo) currentNo = await nextInvoiceNo(client);
       try {
-        const invResult = await client.query(
+        const invInsert = await client.query(
           `INSERT INTO invoices (invoice_no, invoice_date, customer_name, customer_phone, customer_address, parcel_id, discount_type, discount_value, delivery_charge, total)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *`,
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
           [currentNo, invoice_date, customer_name, customer_phone || '', customer_address || '', parcel_id || '', discount_type || 'none', dVal, delivery, total]
         );
+        const invResult = await client.query('SELECT * FROM invoices WHERE id = $1', [invInsert.insertId]);
         invoice = invResult.rows[0];
       } catch (err) {
         if (err.code === '23505' && attempt < 2) {
