@@ -18,7 +18,7 @@ export async function GET(request) {
   let result;
   if (search) {
     result = await db.query(
-      `SELECT ${LIST_COLUMNS} FROM items WHERE name ILIKE $1 OR sku ILIKE $2 OR category ILIKE $3`,
+      `SELECT ${LIST_COLUMNS} FROM items WHERE LOWER(name) LIKE LOWER($1) OR LOWER(sku) LIKE LOWER($2) OR LOWER(category) LIKE LOWER($3)`,
       [`%${search}%`, `%${search}%`, `%${search}%`]
     );
   } else {
@@ -47,11 +47,12 @@ export async function POST(request) {
     while (attempts <= 5) {
       if (!finalSku) finalSku = await getNextSerialSku(db);
       try {
-        const result = await db.query(
+        const inserted = await db.query(
           `INSERT INTO items (sku, name, category, quantity, price, cost_price, notes, image_url, sold_out_at)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, CASE WHEN $4 <= 0 THEN NOW() ELSE NULL END) RETURNING *`,
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, CASE WHEN $4 <= 0 THEN NOW() ELSE NULL END)`,
           [finalSku, name, category || '', quantity || 0, price || 0, cost_price || null, notes || '', image_url || null]
         );
+        const result = await db.query('SELECT * FROM items WHERE id = $1', [inserted.insertId]);
         return NextResponse.json({ item: result.rows[0] }, { status: 201 });
       } catch (err) {
         if (err.code === '23505') {
