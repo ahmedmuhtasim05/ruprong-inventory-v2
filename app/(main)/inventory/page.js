@@ -25,7 +25,7 @@ function agingDays(item) {
 // serving the stale cached copy for up to an hour.
 function ItemThumb({ item, onOpen }) {
   const src = item.has_image
-    ? `/api/items/${item.id}/image?v=${encodeURIComponent(item.updated_at || '')}`
+    ? `/inventory/api/items/${item.id}/image?v=${encodeURIComponent(item.updated_at || '')}`
     : null;
 
   if (!src) {
@@ -54,7 +54,7 @@ export default function InventoryPage() {
   const imageTouchedRef = useRef(false);
 
   const load = useCallback(async (q) => {
-    const res = await fetch(`/api/items?search=${encodeURIComponent(q || '')}`);
+    const res = await fetch(`/inventory/api/items?search=${encodeURIComponent(q || '')}`);
     const data = await res.json();
     setItems(data.items || []);
   }, []);
@@ -215,7 +215,7 @@ export default function InventoryPage() {
     try {
       const formData = new FormData();
       formData.append('file', file);
-      const res = await fetch('/api/upload', { method: 'POST', body: formData });
+      const res = await fetch('/inventory/api/upload', { method: 'POST', body: formData });
       const data = await res.json();
       if (!res.ok) { setError(data.error || 'Upload failed.'); return; }
       imageTouchedRef.current = true;
@@ -246,7 +246,7 @@ export default function InventoryPage() {
     if (!isEdit || imageTouchedRef.current) {
       payload.image_url = form.image_url || null;
     }
-    const res = await fetch(isEdit ? `/api/items/${form.id}` : '/api/items', {
+    const res = await fetch(isEdit ? `/inventory/api/items/${form.id}` : '/inventory/api/items', {
       method: isEdit ? 'PUT' : 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -266,12 +266,12 @@ export default function InventoryPage() {
     // The base64 stays server-side; handleSubmit only sends
     // image_url when the user uploads or removes a photo, so
     // there is no async fetch that can race with those actions.
-    setPreviewSrc(item.has_image ? `/api/items/${item.id}/image?v=${encodeURIComponent(item.updated_at || '')}` : null);
+    setPreviewSrc(item.has_image ? `/inventory/api/items/${item.id}/image?v=${encodeURIComponent(item.updated_at || '')}` : null);
   }
 
   async function deleteRow(id) {
     if (!confirm('Delete this item?')) return;
-    await fetch(`/api/items/${id}`, { method: 'DELETE' });
+    await fetch(`/inventory/api/items/${id}`, { method: 'DELETE' });
     if (form.id === id) { setForm(EMPTY_FORM); setPreviewSrc(null); }
     flash(setSuccess, 'Item deleted.');
     load(search);
@@ -283,7 +283,7 @@ export default function InventoryPage() {
 
   function exportCsv() {
     const ids = [...selected];
-    const url = ids.length ? `/api/items/export?ids=${ids.join(',')}` : '/api/items/export';
+    const url = ids.length ? `/inventory/api/items/export?ids=${ids.join(',')}` : '/inventory/api/items/export';
     window.location.href = url;
   }
 
@@ -298,10 +298,10 @@ export default function InventoryPage() {
       if (isExcel) {
         const buffer = await file.arrayBuffer();
         const base64 = btoa(String.fromCharCode(...new Uint8Array(buffer)));
-        res = await fetch('/api/items/import', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ excel: base64 }) });
+        res = await fetch('/inventory/api/items/import', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ excel: base64 }) });
       } else {
         const text = await file.text();
-        res = await fetch('/api/items/import', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ csv: text }) });
+        res = await fetch('/inventory/api/items/import', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ csv: text }) });
       }
       const data = await res.json();
       if (!res.ok) { setError(data.error || 'Import failed.'); }
